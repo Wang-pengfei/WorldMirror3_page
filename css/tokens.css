@@ -1,0 +1,51 @@
+/* WorldMirror 3 — Shared design tokens (inspired by Delta3R's editorial system,
+   harmonized with WorldMirror 3's Steel-Cerulean / Amethyst / Sage palette) */
+:root {
+  /* Light editorial paper surface */
+  --paper: #fcfbfa;
+  --paper-soft: #f5f4f2;
+  --ink: #202126;
+  --secondary: #60616b;
+  --rule: #e6e2df;
+
+  /* WorldMirror 3 three-family technical palette */
+  --brand: #1e4e82;        /* Deep Steel-Cerulean Blue (Global / Primary / Ours) */
+  --brand-soft: #edf4fb;
+  --brand-border: #bfd6ee;
+  --brand-hover: #163b64;
+
+  --reg: #7d5ba6;          /* Amethyst Lavender (Register Attention / Special Tokens) */
+  --reg-soft: #f3edf9;
+  --reg-border: #d5c3ea;
+
+  --sparse: #2c7a67;       /* Sage Teal (3D Sparse Attention / Hilbert Windows) */
+  --sparse-soft: #eaf6f2;
+  --sparse-border: #b6dfd3;
+
+  --oom-bg: #fdeeee;
+  --oom-ink: #b12a2a;
+
+  /* Method lab subtle tonal editorial surface (harmonized with warm paper) */
+  --lab-bg: #f6f4f1;
+  --lab-panel: #ffffff;
+  --lab-elev: #f7f5f2;
+  --lab-rule: #e4e0dc;
+  --lab-text: #202126;
+  --lab-secondary: #60616b;
+  --lab-accent: #1e4e82;
+  --lab-reg: #7d5ba6;
+  --lab-sparse: #2c7a67;
+
+  /* Typography & grid scales */
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --measure: 1152px;
+  --gutter: clamp(16px, 3vw, 24px);
+  --section-space: clamp(36px, 4.5vw, 52px);
+  --block-space: 22px;
+  --column-gap: 18px;
+  --frame-radius: 8px;
+  --control-radius: 6px;
+  --title-size: clamp(26px, 3.5vw, 32px);
+  --module-size: clamp(18px, 2.2vw, 20px);
+}

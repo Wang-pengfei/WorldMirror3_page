@@ -1,0 +1,10 @@
+# Large raw / master video files exceeding GitHub's 100 MB single-file limit
+worldmirror3_promo.mp4
+assets/worldmirror3_promo.mp4
+multiroom_960in_1080p_camera_v2_20261110_demo.mp4
+selected_v9_20261106_05ee94a44ff3_main_demo_v4.mp4
+
+# Local caches / OS metadata
+__pycache__/
+*.pyc
+.DS_Store

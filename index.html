@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="WorldMirror 3: Scalable Feed-Forward 3D Reconstruction with Geometry-Aware Sparse Attention. Explore 3D reconstructions, interactive attention labs, architecture, and benchmarks.">
+  <title>WorldMirror 3 · Scalable Feed-Forward 3D Reconstruction</title>
+  <link rel="icon" href="mirror.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- Shared SVG Logo Symbol -->
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="wm3-mark" viewBox="0 0 100 100">
+      <polygon points="50,8 88,30 88,70 50,92 12,70 12,30" fill="none" stroke="currentColor" stroke-width="5.2" stroke-linejoin="round"/>
+      <polygon points="50,8 88,30 50,50 12,30" fill="currentColor" opacity=".16"/>
+      <polygon points="50,50 88,30 88,70 50,92" fill="currentColor" opacity=".52"/>
+      <polygon points="50,50 12,30 12,70 50,92" fill="#7d5ba6" opacity=".30"/>
+      <path d="M50 8V92 M12 30L50 50L88 30" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ====================================================================== -->
+<!-- 1. TOP NAV, HERO & RECONSTRUCTION GALLERY                              -->
+<!-- ====================================================================== -->
+<div id="page-top">
+  <div class="dn">
+    <nav aria-label="Project">
+      <a href="#page-top" class="dword">
+        <svg class="mark" viewBox="0 0 100 100" style="color:var(--brand)" aria-hidden="true"><use href="#wm3-mark"/></svg>
+        <span><b>WorldMirror</b> 3</span>
+      </a>
+      <div>
+        <a href="#video">Video</a>
+        <a href="#method">Sparse Attention</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#results">Results</a>
+        <a href="#citation">Citation</a>
+      </div>
+    </nav>
+  </div>
+
+  <header class="dhero">
+    <h1>
+      <svg viewBox="0 0 100 100" style="color:var(--brand)" aria-hidden="true"><use href="#wm3-mark"/></svg>
+      <span><b>WorldMirror</b> 3</span>
+    </h1>
+    <h2>Scalable Feed-Forward 3D Reconstruction with Geometry-Aware Sparse Attention</h2>
+
+    <p class="authors">
+      <span><a href="https://scholar.google.com/citations?user=zAAYwRYAAAAJ" target="_blank" rel="noopener">Pengfei Wang</a><sup>1,2,*</sup></span>
+      <span><a href="https://scholar.google.com/citations?user=qqaaa70AAAAJ" target="_blank" rel="noopener">Zhenwei Wang</a><sup>2,*</sup></span>
+      <span><a href="https://scholar.google.com/citations?user=qtkIMd4AAAAJ" target="_blank" rel="noopener">Yijia Guo</a><sup>3,2,*</sup></span>
+      <span><a href="https://scholar.google.com/citations?user=atD1_iMAAAAJ" target="_blank" rel="noopener">Yang Liu</a><sup>4,2,*</sup></span>
+      <span><a href="https://scholar.google.com/citations?user=Oz7IDs0AAAAJ" target="_blank" rel="noopener">Hao Yu</a><sup>5,2</sup></span>
+      <span>Junta Wu<sup>2</sup></span><br>
+      <span>Penghao Zhao<sup>2</sup></span>
+      <span>Jinhao Zhang<sup>2</sup></span>
+      <span><a href="https://scholar.google.com/citations?user=HjpeWKcAAAAJ" target="_blank" rel="noopener">Tengfei Wang</a><sup>2,&dagger;</sup></span>
+      <span><a href="https://scholar.google.com/citations?user=tAK5l1IAAAAJ" target="_blank" rel="noopener">Lei Zhang</a><sup>1,&ddagger;</sup></span>
+      <span>Chunchao Guo<sup>2</sup></span>
+    </p>
+    <p class="affiliations">
+      <span><sup>1</sup>The Hong Kong Polytechnic University</span>
+      <span><sup>2</sup>Tencent Hunyuan</span>
+      <span><sup>3</sup>Peking University</span><br>
+      <span><sup>4</sup>NLPR, MAIS, Institute of Automation, Chinese Academy of Sciences</span>
+      <span><sup>5</sup>Zhejiang University</span>
+    </p>
+    <div class="affil-logos" aria-label="Institutional affiliations">
+      <img src="assets/logos/logo_1_polyu.png" alt="The Hong Kong Polytechnic University" title="The Hong Kong Polytechnic University">
+      <img src="assets/logos/logo_2_hunyuan.png" alt="Tencent Hunyuan" title="Tencent Hunyuan">
+      <img src="assets/logos/logo_3_pku.png" alt="Peking University" title="Peking University">
+      <img src="assets/logos/logo_4_casia.png" alt="Institute of Automation, Chinese Academy of Sciences" title="NLPR, MAIS, Institute of Automation, Chinese Academy of Sciences">
+      <img src="assets/logos/logo_5_zju.png" alt="Zhejiang University" title="Zhejiang University">
+    </div>
+
+    <div class="dactions" aria-label="Project resources">
+      <button disabled title="Paper PDF · Coming soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6"/></svg>Paper
+      </button>
+      <button disabled title="arXiv · Coming soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 3 16 18M19 3 5 21M7 3l13 15"/></svg>arXiv
+      </button>
+      <a href="https://github.com/Wang-pengfei/WorldMirror-3" target="_blank" rel="noopener" title="Code on GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>Code
+      </a>
+      <button disabled title="Models · Coming soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10"/></svg>Models
+      </button>
+      <button disabled title="Interactive Demo · Coming soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg>Demo
+      </button>
+    </div>
+
+    <div class="hero-kpis" aria-label="Key benchmark highlights">
+      <div><strong>−50.4%</strong><span>Medium depth AbsRel vs. VGGT</span></div>
+      <div><strong>−41.6%</strong><span>Dense trajectory ATE vs. VGGT</span></div>
+      <div><strong>4.5× Faster</strong><span>Single-GPU at 600 frames</span></div>
+      <div><strong>2,000+ Frames</strong><span>64.4 GiB peak on one GPU</span></div>
+    </div>
+  </header>
+
+  <section id="video" aria-label="Overview video">
+    <div class="gbar">
+      <div class="deye">Overview Video</div>
+      <a class="video-dl" href="assets/worldmirror3_promo_web.mp4?v=20261218" target="_blank" rel="noopener">Full-HD MP4 ↗</a>
+    </div>
+
+    <div class="video-stage">
+      <video controls playsinline preload="metadata" poster="assets/worldmirror3_promo_poster.jpg?v=20261218">
+        <source src="assets/worldmirror3_promo_web.mp4?v=20261218" type="video/mp4">
+        Your browser does not support HTML5 video playback.
+      </video>
+    </div>
+  </section>
+
+  <!-- Reusable Paper Figure Lightbox -->
+  <dialog id="fig-viewer" aria-labelledby="fig-title">
+    <div class="scene-tools">
+      <div><strong id="fig-title"></strong><small id="fig-sub"></small></div>
+      <button type="button" class="close-view" aria-label="Close figure" autofocus>×</button>
+    </div>
+    <div class="scene-canvas"><img id="fig-image" alt=""></div>
+    <div class="scene-tools">
+      <a id="fig-original" target="_blank" rel="noopener">Open original figure ↗</a>
+      <span style="font-size:12px;color:var(--secondary)">Press Esc or click outside to close</span>
+    </div>
+  </dialog>
+</div>
+
+<!-- ====================================================================== -->
+<!-- 2. DARK INTERACTIVE METHOD LAB (#method)                               -->
+<!-- ====================================================================== -->
+<div id="method-band">
+  <main id="method">
+    <header>
+      <h2>Geometry-Aware Sparse Attention</h2>
+    </header>
+
+    <!-- MODULE 1: Three-Stage Geometry Emergence -->
+    <section id="emergence-lab" class="method-module" aria-labelledby="emergence-title">
+      <div class="section-intro">
+        <h3 id="emergence-title">3D geometry unfolds in three stages across depth</h3>
+        <p>Scrub layer ℓ to inspect probing signals and WorldMirror 3's stage-aligned attention.</p>
+      </div>
+
+      <div class="lab-pair">
+        <article class="lab-card">
+          <div class="lab-card-head">
+            <h4>Layer-Wise Token Similarity (24 × 16 heads)</h4>
+            <span id="head-sim-readout"></span>
+          </div>
+          <svg id="sim-heatmap" role="img" aria-label="24-layer by 16-head cross-view correspondence token similarity heatmap"></svg>
+          <p class="lab-note">Click any layer column to jump directly.</p>
+        </article>
+
+        <article class="lab-card">
+          <div class="lab-card-head">
+            <h4>Probed Camera Pose Accuracy (%)</h4>
+            <span id="pose-readout"></span>
+          </div>
+          <svg id="pose-curve" role="img" aria-label="Layer-wise probed camera pose AUC@30 and RAcc@5 curves"></svg>
+          <p class="lab-note">Solid: AUC@30° ↑ · Dashed: RAcc@5° ↑</p>
+        </article>
+      </div>
+
+      <div class="lab-control">
+        <div class="ctrl-head">
+          <label for="layer-slider">Cross-frame transformer block (ℓ = 0 … 23)</label>
+          <output id="layer-output" for="layer-slider"></output>
+        </div>
+        <div class="stage-bands" aria-label="Jump to stage">
+          <button type="button" class="stage-band early" data-jump="4">Early · ℓ = 0–9 · Register (7R + 3G)</button>
+          <button type="button" class="stage-band mid" data-jump="13">Intermediate · ℓ = 10–16 · Dense Global (7G)</button>
+          <button type="button" class="stage-band deep" data-jump="20">Deep · ℓ = 17–23 · 3D Sparse (7S)</button>
+        </div>
+        <input id="layer-slider" class="lab-range" type="range" min="0" max="23" value="16" step="1" aria-label="Layer index">
+        <div id="layer-ticks" class="layer-ticks" aria-hidden="true"></div>
+      </div>
+
+      <div class="perf-summary">
+        <h4>Stage-aligned 7R + 10G + 7S vs. dense 24-layer global attention</h4>
+        <div class="perf-groups">
+          <div>
+            <div class="perf-context">Training efficiency <span>· 256 views, 384×512, bfloat16</span></div>
+            <div class="perf-metrics">
+              <div><strong>−52%</strong><span>Backbone FLOPs</span></div>
+              <div><strong>−41%</strong><span>Cross-frame act. mem.</span></div>
+              <div><strong>−74%</strong><span>Whole-model GPU mem.</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="perf-context">Reconstruction quality <span>· 24G → 7R+10G+7S, SpatialBench Medium</span></div>
+            <div class="perf-metrics">
+              <div><strong><small>0.7955</small><span class="arr">→</span>0.7987</strong><span>Pose AUC@30° ↑</span></div>
+              <div><strong><small>0.5596</small><span class="arr">→</span>0.5460</strong><span>Trajectory ATE ↓</span></div>
+              <div><strong><small>0.7028</small><span class="arr">→</span>0.7063</strong><span>3D F-Score ↑</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <details class="notation">
+        <summary>Attention operators &amp; complexity notation</summary>
+        <div class="notation-grid">
+          <div class="notation-item">
+            <h5>Early · Register Attention (7 layers)</h5>
+            <p><math><mrow><msup><mi mathvariant="bold">s</mi><mo>′</mo></msup><mo>=</mo><mi mathvariant="normal">Attn</mi><mo>(</mo><mi mathvariant="bold">s</mi><mo>)</mo><mo>,</mo><mspace width="6px"/><msup><mi mathvariant="bold">x</mi><mo>′</mo></msup><mo>=</mo><mi mathvariant="bold">x</mi></mrow></math></p>
+            <p>Operates strictly over <em>M</em> = 19 special tokens per view (1 camera + 16 registers + 2 optional priors) at <em>O</em>(<em>N</em>²<em>M</em>²) cost, interleaved with global sync at ℓ ∈ {1, 4, 7}.</p>
+          </div>
+          <div class="notation-item">
+            <h5>Intermediate · Global Attention (7 layers)</h5>
+            <p><math><mrow><msup><mi mathvariant="bold">z</mi><mo>′</mo></msup><mo>=</mo><mi mathvariant="normal">Attn</mi><mo>(</mo><mi mathvariant="bold">z</mi><mo>)</mo></mrow></math></p>
+            <p>Concentrates all-to-all cross-view matching in ℓ = 10–16 where correspondence similarity surges. Across all 24 layers, only 10 dense global blocks remain.</p>
+          </div>
+          <div class="notation-item">
+            <h5>Deep · Coupled 3D Sparse Attention (7 layers)</h5>
+            <p><math><mrow><msup><mi mathvariant="bold">s</mi><mo>′</mo></msup><mo>=</mo><mi mathvariant="normal">Attn</mi><mo>(</mo><mi mathvariant="bold">s</mi><mo>;</mo><mi mathvariant="bold">z</mi><mo>)</mo><mo>,</mo><mspace width="4px"/><msubsup><mi mathvariant="bold">x</mi><mi mathvariant="script">W</mi><mo>′</mo></msubsup><mo>=</mo><mi mathvariant="normal">Attn</mi><mo>(</mo><msub><mi mathvariant="bold">x</mi><mi mathvariant="script">W</mi></msub><mo>;</mo><mo>(</mo><msub><mi mathvariant="bold">x</mi><mi mathvariant="script">W</mi></msub><mo>,</mo><msup><mi mathvariant="bold">s</mi><mo>′</mo></msup><mo>)</mo><mo>)</mo></mrow></math></p>
+            <p>Reduces cost from <em>O</em>(<em>N</em>²<em>P</em>²) to <em>O</em>(<em>NPW</em> + <em>N</em>²<em>MP</em>) — strictly linear in view count <em>N</em> for patch-to-patch attention, running natively in batched FlashAttention-2.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- MODULE 2: Interactive Multi-View 3D Hilbert Windows (Real ScanNet++ Scene) -->
+    <section id="sparse-lab" class="method-module method-module-sep" aria-labelledby="sparse-title">
+      <div class="section-intro">
+        <h3 id="sparse-title">Interactive 3D Hilbert windowing across multi-view images</h3>
+        <p>Click or drag any patch to inspect its 3D Hilbert window across views; toggle <code>(x,y,z)</code> ↔ <code>(y,x,z)</code> to compare axis orders.</p>
+      </div>
+
+      <div class="hw-card">
+        <div class="hw-toolbar">
+          <div class="hw-group">
+            <span class="hw-lbl">View</span>
+            <div id="hw-mode" class="hw-seg" role="group" aria-label="Hilbert display mode">
+              <button type="button" data-hw-mode="single" aria-pressed="true">Selected Window</button>
+              <button type="button" data-hw-mode="all" aria-pressed="false">All Windows</button>
+            </div>
+          </div>
+
+          <div class="hw-group">
+            <span class="hw-lbl">Hilbert Axis</span>
+            <div id="hw-axis" class="hw-seg" role="group" aria-label="Hilbert curve axis order">
+              <button type="button" data-hw-axis="xyz" aria-pressed="true">(x, y, z)</button>
+              <button type="button" data-hw-axis="yxz" aria-pressed="false">(y, x, z)</button>
+            </div>
+          </div>
+
+          <div class="hw-group">
+            <span class="hw-lbl">Window Size</span>
+            <div id="hw-win" class="hw-seg" role="group" aria-label="Hilbert window size">
+              <button type="button" data-hw-win="4096" aria-pressed="false">W = 4096</button>
+              <button type="button" data-hw-win="2048" aria-pressed="true">W = 2048</button>
+            </div>
+          </div>
+
+          <div class="hw-group hw-presets-wrap">
+            <span class="hw-lbl">Try</span>
+            <div id="hw-presets" class="hw-presets" role="group" aria-label="Preset 3D landmarks">
+              <button type="button" data-hw-gi="6338">Table</button>
+              <button type="button" data-hw-gi="12327">Red Chair</button>
+              <button type="button" data-hw-gi="3882">Whiteboard</button>
+              <button type="button" data-hw-gi="3975">Plant</button>
+              <button type="button" data-hw-gi="1131">Black Chair</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="hw-grid" class="hw-grid" aria-label="8-view interactive 3D Hilbert window grid"></div>
+
+        <div class="hw-footer">
+          <div class="hw-meta">
+            <div class="hw-legend">
+              <span><i style="background:#e48022;border:1.5px solid #fff;box-shadow:0 0 0 1px #c86d16"></i>Query patch</span>
+              <span><i style="background:rgba(30,100,178,.55);border:1px solid #1e4e82"></i>Same 3D Hilbert window (+ all 19 global special tokens s′)</span>
+            </div>
+            <div id="hw-info" class="hw-info" aria-live="polite"></div>
+          </div>
+          <div class="hw-spread-wrap">
+            <span class="hw-spread-title">Patches in window per view</span>
+            <div id="hw-spread" class="hw-spread"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ====================================================================== -->
+<!-- 3. ARCHITECTURE SECTION (#architecture — Light Editorial Theme)        -->
+<!-- ====================================================================== -->
+<section id="architecture" aria-labelledby="architecture-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="architecture-title">Stage-Aligned Architecture</h2>
+    </div>
+
+    <!-- Main Paper Architecture Figure (Figure 2) -->
+    <figure class="ar-pipeline" aria-label="WorldMirror 3 architecture overview">
+      <a class="ar-fig-link" href="assets/figures/architecture.webp" data-fig-src="assets/figures/architecture.webp" data-fig-title="Figure 2 · WorldMirror 3 Architecture Overview" data-fig-sub="Multi-modal tokenization, 24-block alternating attention (7R + 10G + 7S), and geometry-aware 3D sparse attention">
+        <img width="2400" height="1016" loading="lazy" decoding="async" src="assets/figures/architecture.webp" alt="WorldMirror 3 architecture overview: multi-modal tokenization, 24-block alternating attention with Register, Global, and Geometry-Aware 3D Sparse Attention, camera and depth heads, and dense 3D point cloud reconstruction">
+      </a>
+      <figcaption class="ar-pipe-foot">
+        <span><strong>Figure 2.</strong> 24 alternating-attention blocks (7R + 10G + 7S) with L16 &amp; L20 3D Hilbert sparse routing.</span>
+        <button type="button" class="btn-subtle" data-fig-src="assets/figures/architecture.webp" data-fig-title="Figure 2 · WorldMirror 3 Architecture Overview" data-fig-sub="Multi-modal tokenization, 24-block alternating attention, and geometry-aware 3D sparse attention">
+          Expand full resolution ⤢
+        </button>
+      </figcaption>
+    </figure>
+
+    <!-- Two-Column Architecture Deep-Dive Cards -->
+    <div class="ar-two-col">
+      <!-- Left Card: 24-Block Schedule & Optional Priors -->
+      <article class="ar-card">
+        <div class="ar-card-head">
+          <h3>Stage-Aligned Schedule &amp; Optional Priors</h3>
+          <p>Only 10 of 24 cross-frame layers use dense global attention; optional camera priors enter as special tokens.</p>
+        </div>
+
+        <div class="ar-visual">
+          <div class="block-strip-wrap">
+            <div class="block-strip-top">
+              <h4>24-Layer Cross-Frame Schedule</h4>
+              <span id="ar-block-status"></span>
+            </div>
+            <div id="ar-block-grid" class="block-grid" role="group" aria-label="Interactive 24-layer cross-frame schedule"></div>
+            <div class="block-legend">
+              <span><i style="background:var(--reg-soft);border:1px solid var(--reg-border)"></i>Register (7R)</span>
+              <span><i style="background:var(--brand-soft);border:1px solid var(--brand-border)"></i>Global (10G)</span>
+              <span><i style="background:var(--sparse-soft);border:1px solid var(--sparse-border)"></i>3D Sparse (7S)</span>
+              <span><i style="background:var(--brand);border-radius:50%"></i>3D Routing Probe (ℓ = 16, 20)</span>
+            </div>
+            <p id="ar-block-desc" style="margin-top:8px;font-size:12px;color:var(--secondary);min-height:2.8em"></p>
+          </div>
+
+          <div class="prior-box">
+            <div class="prior-head">
+              <h4>Optional Camera-Prior Conditioning <small>(Table 4)</small></h4>
+              <span class="prior-tag">SpatialBench Medium</span>
+            </div>
+            <div id="ar-prior-pills" class="prior-seg" role="group" aria-label="Select camera prior configuration">
+              <button type="button" data-prior="none" aria-pressed="true">Uncalibrated</button>
+              <button type="button" data-prior="intr" aria-pressed="false">Intrinsics</button>
+              <button type="button" data-prior="extr" aria-pressed="false">Extrinsics</button>
+              <button type="button" data-prior="both" aria-pressed="false">Intr. + Extr.</button>
+            </div>
+            <div class="token-strip" aria-label="Active per-view tokens">
+              <span class="token-strip-lbl">Tokens</span>
+              <div class="token-slots">
+                <span class="tok-chip">Cam</span>
+                <span class="tok-chip">Reg ×16</span>
+                <span id="tok-intr" class="tok-chip null">Intr. (null)</span>
+                <span id="tok-extr" class="tok-chip null">Extr. (null)</span>
+                <span class="tok-chip img">Image ×P</span>
+              </div>
+            </div>
+            <div class="prior-metrics">
+              <div class="pm-tile"><b id="pm-absrel">0.062</b><em id="pm-absrel-d"></em><span>Depth AbsRel ↓</span></div>
+              <div class="pm-tile"><b id="pm-d125">0.947</b><em id="pm-d125-d"></em><span>Depth δ<sub>1.25</sub> ↑</span></div>
+              <div class="pm-tile"><b id="pm-overall">0.067</b><em id="pm-overall-d"></em><span>3D Overall ↓</span></div>
+              <div class="pm-tile"><b id="pm-fscore">0.728</b><em id="pm-fscore-d"></em><span>3D F-Score ↑</span></div>
+            </div>
+            <p id="ar-prior-note" class="prior-note"></p>
+          </div>
+        </div>
+
+        <div class="ar-evidence">
+          <div class="ar-ev-ctx">
+            <b>End-to-end 1,000f latency &amp; accuracy</b>
+            <span>All Global (24G) → Ours (7R+10G+7S)</span>
+          </div>
+          <div class="ar-ev-nums">
+            <div><b>2.04×</b><span>Faster at 1,000f (488s → 239s)</span></div>
+            <div><b><small>0.5596</small><em>→</em>0.5460</b><span>Medium ATE ↓</span></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Right Card: Probing & Geometry Refresh -->
+      <article class="ar-card">
+        <div class="ar-card-head">
+          <h3>Three-Phase Probing &amp; Routing Refresh</h3>
+          <p>3D probes at ℓ = 16 and ℓ = 20 guide coarse-to-fine sparse routing (W = 4096 → 2048).</p>
+        </div>
+
+        <div class="ar-visual">
+          <a class="probing-preview" href="assets/figures/probing.webp" data-fig-src="assets/figures/probing.webp" data-fig-title="Figure 3 · Three-Phase Emergence of 3D Geometry Across Depth" data-fig-sub="(a) 24×16 head token similarity, (b) probed camera pose accuracy, and (c) layer-wise 3D point cloud progression on DTU scan23">
+            <img loading="lazy" decoding="async" src="assets/figures/probing.webp" alt="Figure 3: layer-wise token similarity, probed camera pose curves, and point cloud progression from L0 to GT">
+          </a>
+
+          <div class="stage-verdicts">
+            <div><b style="color:var(--reg)">ℓ = 0–9 · Early</b><span>Flat similarity · Register Attn</span></div>
+            <div><b style="color:var(--brand)">ℓ = 10–16 · Mid</b><span>S-curve surge · L16 3D Lift</span></div>
+            <div><b style="color:var(--sparse)">ℓ = 17–23 · Deep</b><span>Local detail · L20 Refresh</span></div>
+          </div>
+        </div>
+
+        <div class="ar-evidence">
+          <div class="ar-ev-ctx">
+            <b>Routing schedule ablation (Table 5c)</b>
+            <span>Early Split (ℓ=15) → Ours (ℓ ∈ {16, 20})</span>
+          </div>
+          <div class="ar-ev-nums">
+            <div><b><small>0.7871</small><em>→</em>0.7987</b><span>Pose AUC@30° ↑</span></div>
+            <div><b><small>0.6943</small><em>→</em>0.7063</b><span>3D F-Score ↑</span></div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ====================================================================== -->
+<!-- 4. RESULTS SECTION (#results — Light Editorial Theme)                  -->
+<!-- ====================================================================== -->
+<section id="results" aria-labelledby="results-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="results-title">Results &amp; Benchmarks</h2>
+      <p>SpatialBench (19 datasets, 546 scenes), zero-shot 360° panoramas, and 2,000-frame single-GPU scaling without camera priors.</p>
+    </div>
+
+    <!-- 4.1 Visual Comparisons -->
+    <div class="rbox" id="visual-comparisons">
+      <div class="rline">
+        <h3>Visual comparisons</h3>
+        <div id="rmodes" class="rmodes" role="group" aria-label="Comparison category">
+          <button type="button" aria-pressed="true">Indoor Multi-Room</button>
+          <button type="button" aria-pressed="false">Outdoor &amp; 360°</button>
+          <button type="button" aria-pressed="false">Long-Sequence (100f–900f)</button>
+        </div>
+      </div>
+
+      <div class="rscene">
+        <select id="rchoose" aria-label="Select comparison scene"></select>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" id="rprev" aria-label="Previous scene">←</button>
+          <span id="rcount">1 / 4</span>
+          <button type="button" id="rnext" aria-label="Next scene">→</button>
+        </div>
+      </div>
+
+      <div class="rstage-scroll">
+        <div class="rstage">
+          <div id="rlabels" class="rgrid-labels"></div>
+          <div id="rpanels" class="rgrid-panels"></div>
+        </div>
+      </div>
+
+      <div id="rpreviews" class="rpreviews" role="group" aria-label="Quick scene selector"></div>
+
+      <div class="rfoot">
+        <span id="rnote"></span>
+        <button type="button" id="rpair">Side-by-side compare ⤢</button>
+      </div>
+
+      <!-- Side-by-Side Comparison Modal -->
+      <dialog id="rviewer" aria-labelledby="rheading">
+        <header>
+          <h3 id="rheading"></h3>
+          <button type="button" id="rclose" class="close-view" aria-label="Close comparison">×</button>
+        </header>
+        <div class="rpair-grid">
+          <div class="rpair-col">
+            <div class="rpair-col-head"><strong>WorldMirror 3 (Ours)</strong></div>
+            <div class="rpair-img-box"><img id="rleft" alt=""></div>
+          </div>
+          <div class="rpair-col">
+            <div class="rpair-col-head"><select id="rbaseline" aria-label="Select baseline to compare"></select></div>
+            <div class="rpair-img-box"><img id="rright" alt=""></div>
+          </div>
+        </div>
+        <footer>
+          <button type="button" id="rback" aria-label="Previous scene">←</button>
+          <span id="rposition">1 / 4</span>
+          <button type="button" id="rforward" aria-label="Next scene">→</button>
+        </footer>
+      </dialog>
+    </div>
+
+    <!-- 4.2 Reconstruction Quality (Radar Map + Sortable Tables) -->
+    <div class="rbox" id="quality">
+      <div class="rline">
+        <div>
+          <h3>Reconstruction quality</h3>
+          <p id="radar-sub" style="margin-top:4px;font-size:13px;color:var(--secondary)"></p>
+        </div>
+        <div id="radar-modes" class="rmodes" role="group" aria-label="Radar chart benchmark view">
+          <button type="button" data-radar="medium" aria-pressed="true">SpatialBench Medium &amp; Speed</button>
+          <button type="button" data-radar="dense" aria-pressed="false">SpatialBench Dense</button>
+          <button type="button" data-radar="pano" aria-pressed="false">Zero-Shot 360°</button>
+        </div>
+      </div>
+
+      <div class="radar-wrap">
+        <div class="radar-chart-box">
+          <svg id="radar-svg" role="img" aria-label="Six-axis radar chart comparing WorldMirror 3 against leading feed-forward baselines"></svg>
+        </div>
+        <div class="radar-panel" id="radar-panel">
+          <div id="radar-legend" class="radar-legend" role="group" aria-label="Highlight method on radar chart"></div>
+          <div class="radar-table-wrap">
+            <table class="radar-table" aria-label="Radar chart numerical breakdown">
+              <thead id="radar-heads"></thead>
+              <tbody id="radar-numbers"></tbody>
+            </table>
+          </div>
+          <p class="radar-caption">Click a method in the legend to isolate it. <strong>Bold</strong> marks the best displayed method.</p>
+        </div>
+      </div>
+
+      <details class="full-benchmark" open>
+        <summary>Full sortable benchmark tables <span>Click any metric column header to sort</span></summary>
+        <div class="bench-tabs">
+          <div id="bench-tabs" class="rmodes" role="group" aria-label="Select benchmark table">
+            <button type="button" data-bench="sb" aria-pressed="true">SpatialBench All (Tables 1–2)</button>
+            <button type="button" data-bench="pano" aria-pressed="false">Zero-Shot 360° Panoramas (Table 3)</button>
+            <button type="button" data-bench="statdyn" aria-pressed="false">Static vs. Dynamic (Tables S6–S7)</button>
+          </div>
+          <button type="button" id="bench-reset" disabled>Reset sort</button>
+        </div>
+        <div class="rscroll" role="region" aria-label="Sortable benchmark table">
+          <table class="bench-table">
+            <thead id="bench-thead"></thead>
+            <tbody id="bench-tbody"></tbody>
+          </table>
+        </div>
+        <p id="bench-note" class="bench-note"></p>
+      </details>
+    </div>
+
+    <!-- 4.3 Long-Sequence Efficiency & Multi-Resolution Scaling -->
+    <div class="rbox" id="efficiency">
+      <h3>Long-sequence efficiency &amp; multi-resolution scaling</h3>
+      <p style="margin-top:4px;font-size:13.5px;color:var(--secondary)">Single NVIDIA H20 GPU · <code>bfloat16</code> · 384×512 (785 tokens/view).</p>
+
+      <div class="eff-pair">
+        <div class="eff-card">
+          <div class="eff-card-head">
+            <h4>Single-Layer Attention Scaling (N = 100 … 1,000)</h4>
+            <div class="rmodes" role="group" aria-label="Toggle latency or memory">
+              <button type="button" data-sl-mode="lat" aria-pressed="true">Latency (ms)</button>
+              <button type="button" data-sl-mode="mem" aria-pressed="false">Memory (GB)</button>
+            </div>
+          </div>
+          <svg id="eff-single-svg" role="img" aria-label="Single-layer attention latency and peak memory across view counts"></svg>
+          <div id="eff-single-legend" class="eff-legend" role="group" aria-label="Single-layer attention legend"></div>
+        </div>
+
+        <div class="eff-card">
+          <div class="eff-card-head">
+            <h4>Full-Model End-to-End Inference (600f – 2,000f)</h4>
+            <span style="font-size:12px;color:var(--secondary)">Single-GPU OOM marked ×</span>
+          </div>
+          <svg id="eff-full-svg" role="img" aria-label="Full-model inference latency from 600 to 2,000 frames"></svg>
+          <div id="eff-full-legend" class="eff-legend" role="group" aria-label="Full-model latency legend"></div>
+        </div>
+      </div>
+
+      <p class="eff-caption">
+        At <strong>2,000 frames</strong>, WorldMirror 3 finishes on a single GPU in <strong>883.1 s</strong> (<strong>4.0×</strong> faster than π³) with only <strong>64.4 GiB</strong> peak memory — fitting on an 80 GB GPU while VGGT, VGGT-Ω, and Fast3R run out of memory.
+      </p>
+
+      <div class="mres-wrap">
+        <div class="rline">
+          <div>
+            <h4 style="font:650 16px var(--sans)">Multi-resolution generalization (512 → 768 → 1024 px)</h4>
+            <p style="margin-top:3px;font-size:13px;color:var(--secondary)">SpatialBench Medium — stable across resolutions with 2.7× less memory than DA3-Giant and &gt;3.4× faster inference.</p>
+          </div>
+        </div>
+        <div id="mres-grid" class="mres-grid"></div>
+        <div id="mres-legend" class="eff-legend" role="group" aria-label="Multi-resolution methods legend"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================================================================== -->
+<!-- 5. CITATION & FOOTER (#citation)                                       -->
+<!-- ====================================================================== -->
+<section id="citation" aria-labelledby="cite-heading">
+  <div class="cite-inner">
+    <div class="cite-row">
+      <h2 id="cite-heading">Citation</h2>
+    </div>
+
+    <div class="cite-card">
+      <pre id="cite-bib"><span>@article</span>{worldmirror3_2026,
+  <span>title   =</span> {{WorldMirror 3}: Scalable Feed-Forward 3D Reconstruction with Geometry-Aware Sparse Attention},
+  <span>author  =</span> {Pengfei Wang and Zhenwei Wang and Yijia Guo and Yang Liu and Hao Yu and Junta Wu and Penghao Zhao and Jinhao Zhang and Tengfei Wang and Lei Zhang and Chunchao Guo},
+  <span>journal =</span> {arXiv preprint},
+  <span>year    =</span> {2026}
+}</pre>
+      <div class="cite-row cite-actions">
+        <span role="status">BibTeX</span>
+        <div>
+          <a id="cite-save" download="WorldMirror3.bib">Download .bib</a>
+          <button type="button" id="cite-copy">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <rect x="7" y="7" width="11" height="11" rx="2"/>
+              <path d="M4 13a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span>Copy BibTeX</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <a class="cite-brand" href="#page-top">
+        <svg class="mark" viewBox="0 0 100 100" style="color:var(--brand)" aria-hidden="true"><use href="#wm3-mark"/></svg>
+        <span><b>WorldMirror</b> 3</span>
+      </a>
+      <nav aria-label="Sections">
+        <a href="#video">Video</a>
+        <a href="#method">Sparse Attention</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#results">Results &amp; Efficiency</a>
+      </nav>
+      <a href="#page-top">Back to top ↑</a>
+    </footer>
+  </div>
+</section>
+
+<script src="data/paper_data.js"></script>
+<script src="data/hilbert_demo.js"></script>
+<script src="js/gallery.js"></script>
+<script src="js/method_lab.js"></script>
+<script src="js/architecture.js"></script>
+<script src="js/results.js"></script>
+<script src="js/citation.js"></script>
+</body>
+</html>
