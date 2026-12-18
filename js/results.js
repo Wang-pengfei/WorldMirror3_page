@@ -168,21 +168,21 @@
   // =========================================================================
   const RADAR_MODES = {
     medium: {
-      subtitle: 'SpatialBench Sparse, Medium & 600f throughput (outward = better: higher accuracy, lower error, faster speed).',
+      subtitle: 'SpatialBench Sparse, Medium & 600f speedup vs. VGGT (438.7s; outward = better).',
       axes: [
         { label: 'Med. AUC@30°',    sub: '↑ higher',         min: 0.64,  max: 0.83,  higher: true,  fmt: v => v.toFixed(3) },
         { label: 'Med. AbsRel',     sub: '↓ lower (outer)',  min: 0.055, max: 0.135, higher: false, fmt: v => v.toFixed(3) },
         { label: 'Med. ATE',        sub: '↓ lower (outer)',  min: 0.42,  max: 1.25,  higher: false, fmt: v => v.toFixed(3) },
         { label: 'Med. F-Score',    sub: '↑ higher',         min: 0.60,  max: 0.76,  higher: true,  fmt: v => v.toFixed(3) },
         { label: 'Sparse AUC@30°',  sub: '↑ higher',         min: 0.66,  max: 0.84,  higher: true,  fmt: v => v.toFixed(3) },
-        { label: '600f Speed',      sub: '↑ faster (fps)',   min: 0.8,   max: 6.5,   higher: true,
-          fmt: v => `${v.toFixed(2)} fps <small style="color:var(--secondary);font-weight:450">(${(600 / v).toFixed(0)}s)</small>` },
+        { label: '600f Speedup',    sub: '↑ vs. VGGT',       min: 0.6,   max: 4.75,  higher: true,
+          fmt: v => `${v.toFixed(1)}× <small style="color:var(--secondary);font-weight:450">(${(438.7 / v).toFixed(1)}s)</small>` },
       ],
       series: [
-        { name: 'WorldMirror 3', sub: 'Ours', color: '#1e4e82', dash: 'none',  vals: [0.810, 0.062, 0.517, 0.728, 0.820, 600 / 97.3] },
-        { name: 'VGGT-Ω',        sub: '',     color: '#7d5ba6', dash: '6 3',   vals: [0.795, 0.067, 0.659, 0.706, 0.803, 600 / 215.6] },
-        { name: 'DA3-Giant',     sub: '',     color: '#2c7a67', dash: '6 3',   vals: [0.776, 0.086, 1.161, 0.742, 0.785, 600 / 366.3] },
-        { name: 'π³',            sub: '',     color: '#c97b36', dash: '6 3',   vals: [0.749, 0.082, 0.565, 0.649, 0.742, 600 / 328.2] },
+        { name: 'WorldMirror 3', sub: 'Ours', color: '#1e4e82', dash: 'none',  vals: [0.810, 0.062, 0.517, 0.728, 0.820, 438.7 / 97.3] },
+        { name: 'VGGT-Ω',        sub: '',     color: '#7d5ba6', dash: '6 3',   vals: [0.795, 0.067, 0.659, 0.706, 0.803, 438.7 / 215.6] },
+        { name: 'DA3-Giant',     sub: '',     color: '#2c7a67', dash: '6 3',   vals: [0.776, 0.086, 1.161, 0.742, 0.785, 438.7 / 366.3] },
+        { name: 'π³',            sub: '',     color: '#c97b36', dash: '6 3',   vals: [0.749, 0.082, 0.565, 0.649, 0.742, 438.7 / 328.2] },
       ],
     },
     dense: {
