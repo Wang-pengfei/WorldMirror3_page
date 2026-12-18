@@ -48,7 +48,8 @@ PAGE_DIR = "/apdcephfs/private_kyriepfwang/WorldMirror3_page"
 LOGO_DIR = os.path.join(PAGE_DIR, "assets", "logos")
 PAPER_FIG_ARCH = "/apdcephfs/private_kyriepfwang/paper/WorldMirror3/Figures/architecture.png"
 PAPER_FIG_PROBE = "/apdcephfs/private_kyriepfwang/paper/WorldMirror3/Figures/vggt1b_probing_planA_ortho.png"
-CLIP1_PATH = "/tmp/wm3_promo/clip1_fpv.mp4"
+CLIP1_PATH = os.path.join(PAGE_DIR, "selected_v9_20261106_05ee94a44ff3_main_demo_v4.mp4")
+CLIP1_END_FRAME = 374   # Stop right in front of the white colonnade, before entering indoors
 CLIP2_PATH = "/tmp/wm3_promo/clip2_multiroom.mp4"
 BGM_WAV = "/tmp/wm3_promo/bgm.wav"
 OUT_MP4_ROOT = os.path.join(PAGE_DIR, "worldmirror3_promo.mp4")
@@ -101,7 +102,7 @@ PLY_CAMPUS = (
 
 W, H = 1920, 1080
 FPS = 30
-TOTAL_DUR = 110.9
+TOTAL_DUR = 106.4
 TOTAL_FRAMES = int(round(TOTAL_DUR * FPS))
 DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
@@ -391,22 +392,34 @@ class GPU3DScene:
 
 
 class ClipReader:
-    def __init__(self, path):
+    def __init__(self, path, start_frame=0, end_frame=None):
         self.cap = cv2.VideoCapture(path)
-        self.n_frames = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        self.last_idx = -1
+        total = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        self.start_frame = max(0, int(start_frame))
+        end_excl = total if end_frame is None else min(total, int(end_frame) + 1)
+        self.n_frames = max(1, end_excl - self.start_frame)
+        self.last_abs = -1
         self.last_frame = None
 
     def get_frame(self, idx):
         idx = max(0, min(self.n_frames - 1, int(idx)))
-        if idx == self.last_idx and self.last_frame is not None:
+        target = self.start_frame + idx
+        if target == self.last_abs and self.last_frame is not None:
             return self.last_frame
-        if idx != self.last_idx + 1:
-            self.cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
-        ok, bgr = self.cap.read()
-        if ok:
-            self.last_frame = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-            self.last_idx = idx
+        if target > self.last_abs and (target - self.last_abs) <= 12:
+            while self.last_abs < target:
+                ok, bgr = self.cap.read()
+                if not ok:
+                    break
+                self.last_abs += 1
+                if self.last_abs == target:
+                    self.last_frame = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+        else:
+            self.cap.set(cv2.CAP_PROP_POS_FRAMES, target)
+            ok, bgr = self.cap.read()
+            if ok:
+                self.last_frame = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+                self.last_abs = target
         return self.last_frame
 
     def close(self):
@@ -1919,24 +1932,24 @@ def render_act7_outro(assets, t, dur):
 
 
 # ---------------------------------------------------------------------------
-# Master Timeline & Smooth Cross-Dissolves (110.9s)
+# Master Timeline & Smooth Cross-Dissolves (106.4s)
 # ---------------------------------------------------------------------------
 SEGMENTS = [
     ("act0",          0.0,   5.0),   # Title + Authors + 5 Affiliations + 5 Institutional Logos
     ("act1a",         5.0,  18.0),   # Demo I  — 960-Frame Multi-Room Residence
-    ("act1b",        18.0,  31.0),   # Demo II — Outdoor-to-Indoor Continuous FPV
-    ("act2",         31.0,  34.4),   # Bridge 1: Question Hook -> 24-Layer Probing
-    ("act3",         34.4,  46.4),   # Pure 24-layer probing emergence (heatmap + pose + 3D clouds)
-    ("bridge_arch",  46.4,  49.4),   # Bridge 2: Three stages emerge -> Align attention to each stage
-    ("act4",         49.4,  60.9),   # Exact 7R+10G+7S schedule + steady Figure 2 architecture
-    ("bridge_hilb",  60.9,  63.7),   # Bridge 3: Serialize 3D tokens into 1D windows (Hilbert O(N))
-    ("act5",         63.7,  76.7),   # 3D Hilbert unfolding + ScanNet++ multi-view (W=4096 -> 2048 -> flip)
-    ("bridge_scale", 76.7,  79.3),   # Bridge 4: Linear attention unlocks massive scale -> 2,000+ frames
-    ("act6",         79.3,  87.3),   # 2,000f single-GPU scaling race
-    ("bridge_bench", 87.3,  89.9),   # Bridge 5: Speed without compromise -> SOTA accuracy across scales
-    ("act6b",        89.9,  98.4),   # Quantitative Results & Benchmarks (SpatialBench Medium/Dense + 360°)
-    ("act6c",        98.4, 105.9),   # Multi-Resolution Generalization (512 -> 768 -> 1024 px)
-    ("act7",        105.9, 110.9),   # 3D campus drift & closing with authors + 5 institutional logos
+    ("act1b",        18.0,  26.5),   # Demo II — Large-Scale Campus Aerial FPV (outdoor only, pre-entrance)
+    ("act2",         26.5,  29.9),   # Bridge 1: Question Hook -> 24-Layer Probing
+    ("act3",         29.9,  41.9),   # Pure 24-layer probing emergence (heatmap + pose + 3D clouds)
+    ("bridge_arch",  41.9,  44.9),   # Bridge 2: Three stages emerge -> Align attention to each stage
+    ("act4",         44.9,  56.4),   # Exact 7R+10G+7S schedule + steady Figure 2 architecture
+    ("bridge_hilb",  56.4,  59.2),   # Bridge 3: Serialize 3D tokens into 1D windows (Hilbert O(N))
+    ("act5",         59.2,  72.2),   # 3D Hilbert unfolding + ScanNet++ multi-view (W=4096)
+    ("bridge_scale", 72.2,  74.8),   # Bridge 4: Linear attention unlocks massive scale -> 2,000+ frames
+    ("act6",         74.8,  82.8),   # 2,000f single-GPU scaling race
+    ("bridge_bench", 82.8,  85.4),   # Bridge 5: Speed without compromise -> SOTA accuracy across scales
+    ("act6b",        85.4,  93.9),   # Quantitative Results & Benchmarks (SpatialBench Medium/Dense + 360°)
+    ("act6c",        93.9, 101.4),   # Multi-Resolution Generalization (512 -> 768 -> 1024 px)
+    ("act7",        101.4, 106.4),   # 3D campus drift & closing with authors + 5 institutional logos
 ]
 XFADE = 0.45
 
@@ -1950,7 +1963,7 @@ def render_segment_frame(seg_id, assets, readers, t_local, dur):
                                 "DRIFT-FREE GLOBAL FLOORPLAN  ·  SINGLE GPU", TEAL)
     elif seg_id == "act1b":
         return render_act1_demo(assets, readers["c1"], t_local, dur,
-                                "Outdoor-to-Indoor Continuous FPV",
+                                "Large-Scale Campus Aerial FPV",
                                 "FEED-FORWARD 3D  ·  SINGLE GPU  ·  ZERO PRIORS", CERULEAN)
     elif seg_id == "act2":
         return render_act2_question(assets, t_local)
@@ -2001,7 +2014,7 @@ def preview_keyframes():
     out_dir = "/tmp/wm3_promo/keyframes_v4"
     os.makedirs(out_dir, exist_ok=True)
     assets = load_assets()
-    readers = {"c1": ClipReader(CLIP1_PATH), "c2": ClipReader(CLIP2_PATH)}
+    readers = {"c1": ClipReader(CLIP1_PATH, end_frame=CLIP1_END_FRAME), "c2": ClipReader(CLIP2_PATH)}
     samples = [
         ("00_title_authors.jpg",    3.5),
         ("01_demo1_multiroom.jpg",  7.3),
@@ -2033,7 +2046,7 @@ def render_full_video():
     generate_bgm(BGM_WAV)
 
     assets = load_assets()
-    readers = {"c1": ClipReader(CLIP1_PATH), "c2": ClipReader(CLIP2_PATH)}
+    readers = {"c1": ClipReader(CLIP1_PATH, end_frame=CLIP1_END_FRAME), "c2": ClipReader(CLIP2_PATH)}
     ff = imageio_ffmpeg.get_ffmpeg_exe()
     tmp_mp4 = "/tmp/wm3_promo/worldmirror3_promo_v4_1080p.mp4"
 
