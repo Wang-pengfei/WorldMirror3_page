@@ -102,7 +102,7 @@ PLY_CAMPUS = (
 
 W, H = 1920, 1080
 FPS = 30
-TOTAL_DUR = 106.4
+TOTAL_DUR = 108.3
 TOTAL_FRAMES = int(round(TOTAL_DUR * FPS))
 DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
@@ -621,8 +621,18 @@ def render_act0_title(assets, t):
 # ---------------------------------------------------------------------------
 # ACT 1A & 1B: Full-Bleed User Demo Videos with Minimal Auto-Fading Lower-Third
 # ---------------------------------------------------------------------------
-def render_act1_demo(assets, reader, t, dur, title, sub, accent):
-    f_idx = int(round((t / max(dur, 1e-4)) * (reader.n_frames - 1)))
+def render_act1_demo(assets, reader, t, dur, title, sub, accent, tail_ease=False):
+    u = clamp01(t / max(dur, 1e-4))
+    if tail_ease:
+        # C1-smooth cruise (0..0.78) -> gentle deceleration to zero velocity at u=1.0
+        u0 = 0.78
+        m = 2.0 / (1.0 + u0)
+        if u <= u0:
+            u = m * u
+        else:
+            s = (u - u0) / (1.0 - u0)
+            u = m * u0 + m * (1.0 - u0) * (s - 0.5 * s * s)
+    f_idx = int(round(clamp01(u) * (reader.n_frames - 1)))
     raw = reader.get_frame(f_idx)
     if raw is None:
         return assets["paper_bg"].copy()
@@ -1156,23 +1166,27 @@ def render_act4_arch_v4(assets, t):
         sp_a = ease_out_cubic((t - ph_t0) / 0.45)
 
         if phase == 1:
+            # Early (L0-9): 7R + 3G -> highlight (a) Register + (b) Global pills & breakdown cards
             boxes = [
-                (0.010, 0.068, 0.500, 0.536, LAVENDER),
-                (0.008, 0.554, 0.202, 0.974, LAVENDER),
-                (0.206, 0.554, 0.388, 0.974, CERULEAN),
+                (0.313, 0.175, 0.478, 0.270, LAVENDER),  # (a) Register Attention pill
+                (0.313, 0.293, 0.478, 0.388, CERULEAN),  # (b) Global Attention pill
+                (0.004, 0.556, 0.200, 0.968, LAVENDER),  # (a) Register Attention panel
+                (0.206, 0.556, 0.388, 0.968, CERULEAN),  # (b) Global Attention panel
             ]
         elif phase == 2:
+            # Middle (L10-16): 7G -> highlight ONLY (b) Global Attention pill & breakdown card
             boxes = [
-                (0.252, 0.068, 0.500, 0.536, CERULEAN),
-                (0.206, 0.554, 0.388, 0.974, CERULEAN),
+                (0.313, 0.293, 0.478, 0.388, CERULEAN),  # (b) Global Attention pill
+                (0.206, 0.556, 0.388, 0.968, CERULEAN),  # (b) Global Attention panel
             ]
         else:
+            # Deep (L17-23): 7S -> highlight ONLY (c) 3D Sparse Attention pill & breakdown card
             boxes = [
-                (0.496, 0.068, 0.992, 0.536, TEAL),
-                (0.390, 0.554, 0.997, 0.974, TEAL),
+                (0.313, 0.411, 0.478, 0.506, TEAL),      # (c) 3D Sparse Attention pill
+                (0.394, 0.556, 0.996, 0.968, TEAL),      # (c) Geometry-Aware 3D Sparse panel
             ]
 
-        veil_alpha = int(round(135 * sp_a))
+        veil_alpha = int(round(112 * sp_a))
         veil = Image.new("RGBA", (aw, ah), (252, 251, 250, veil_alpha))
         mask_l = Image.new("L", (aw, ah), veil_alpha)
         md = ImageDraw.Draw(mask_l)
@@ -1180,16 +1194,17 @@ def render_act4_arch_v4(assets, t):
         for nx0, ny0, nx1, ny1, bcol in boxes:
             rx0, ry0 = int(round(nx0 * aw)), int(round(ny0 * ah))
             rx1, ry1 = int(round(nx1 * aw)), int(round(ny1 * ah))
-            px_boxes.append((rx0, ry0, rx1, ry1, bcol))
-            md.rounded_rectangle([rx0, ry0, rx1, ry1], radius=14, fill=0)
+            rad = 10 if (ry1 - ry0) < 90 else 14
+            px_boxes.append((rx0, ry0, rx1, ry1, bcol, rad))
+            md.rounded_rectangle([rx0, ry0, rx1, ry1], radius=rad, fill=0)
         veil.putalpha(mask_l)
         c.paste(veil, (ax0, ay0), veil)
 
         ov_b = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         obd = ImageDraw.Draw(ov_b)
-        for rx0, ry0, rx1, ry1, bcol in px_boxes:
+        for rx0, ry0, rx1, ry1, bcol, rad in px_boxes:
             obd.rounded_rectangle([ax0 + rx0, ay0 + ry0, ax0 + rx1, ay0 + ry1],
-                                  radius=14, outline=rgba(bcol, 0.92 * sp_a), width=4)
+                                  radius=rad, outline=rgba(bcol, 0.94 * sp_a), width=4)
         c.paste(ov_b, (0, 0), ov_b)
 
     return c
@@ -1932,26 +1947,31 @@ def render_act7_outro(assets, t, dur):
 
 
 # ---------------------------------------------------------------------------
-# Master Timeline & Smooth Cross-Dissolves (106.4s)
+# Master Timeline & Smooth Cross-Dissolves (108.3s)
 # ---------------------------------------------------------------------------
 SEGMENTS = [
     ("act0",          0.0,   5.0),   # Title + Authors + 5 Affiliations + 5 Institutional Logos
     ("act1a",         5.0,  18.0),   # Demo I  — 960-Frame Multi-Room Residence
-    ("act1b",        18.0,  26.5),   # Demo II — Large-Scale Campus Aerial FPV (outdoor only, pre-entrance)
-    ("act2",         26.5,  29.9),   # Bridge 1: Question Hook -> 24-Layer Probing
-    ("act3",         29.9,  41.9),   # Pure 24-layer probing emergence (heatmap + pose + 3D clouds)
-    ("bridge_arch",  41.9,  44.9),   # Bridge 2: Three stages emerge -> Align attention to each stage
-    ("act4",         44.9,  56.4),   # Exact 7R+10G+7S schedule + steady Figure 2 architecture
-    ("bridge_hilb",  56.4,  59.2),   # Bridge 3: Serialize 3D tokens into 1D windows (Hilbert O(N))
-    ("act5",         59.2,  72.2),   # 3D Hilbert unfolding + ScanNet++ multi-view (W=4096)
-    ("bridge_scale", 72.2,  74.8),   # Bridge 4: Linear attention unlocks massive scale -> 2,000+ frames
-    ("act6",         74.8,  82.8),   # 2,000f single-GPU scaling race
-    ("bridge_bench", 82.8,  85.4),   # Bridge 5: Speed without compromise -> SOTA accuracy across scales
-    ("act6b",        85.4,  93.9),   # Quantitative Results & Benchmarks (SpatialBench Medium/Dense + 360°)
-    ("act6c",        93.9, 101.4),   # Multi-Resolution Generalization (512 -> 768 -> 1024 px)
-    ("act7",        101.4, 106.4),   # 3D campus drift & closing with authors + 5 institutional logos
+    ("act1b",        18.0,  27.5),   # Demo II — Large-Scale Campus Aerial FPV (outdoor only, smooth deceleration)
+    ("act2",         27.5,  31.8),   # Bridge 1: Question Hook -> 24-Layer Probing
+    ("act3",         31.8,  43.8),   # Pure 24-layer probing emergence (heatmap + pose + 3D clouds)
+    ("bridge_arch",  43.8,  46.8),   # Bridge 2: Three stages emerge -> Align attention to each stage
+    ("act4",         46.8,  58.3),   # Exact 7R+10G+7S schedule + steady Figure 2 architecture
+    ("bridge_hilb",  58.3,  61.1),   # Bridge 3: Serialize 3D tokens into 1D windows (Hilbert O(N))
+    ("act5",         61.1,  74.1),   # 3D Hilbert unfolding + ScanNet++ multi-view (W=4096)
+    ("bridge_scale", 74.1,  76.7),   # Bridge 4: Linear attention unlocks massive scale -> 2,000+ frames
+    ("act6",         76.7,  84.7),   # 2,000f single-GPU scaling race
+    ("bridge_bench", 84.7,  87.3),   # Bridge 5: Speed without compromise -> SOTA accuracy across scales
+    ("act6b",        87.3,  95.8),   # Quantitative Results & Benchmarks (SpatialBench Medium/Dense + 360°)
+    ("act6c",        95.8, 103.3),   # Multi-Resolution Generalization (512 -> 768 -> 1024 px)
+    ("act7",        103.3, 108.3),   # 3D campus drift & closing with authors + 5 institutional logos
 ]
-XFADE = 0.45
+XFADE = 0.50
+CUSTOM_XFADE = {
+    "act1a": 0.65,   # Silky transition between Demo I and Demo II
+    "act1b": 0.95,   # Unhurried cinematic dissolve from outdoor campus demo to Question Hook
+    "act2":  0.60,   # Smooth glide from Question Hook into 24-layer Probing
+}
 
 
 def render_segment_frame(seg_id, assets, readers, t_local, dur):
@@ -1964,7 +1984,8 @@ def render_segment_frame(seg_id, assets, readers, t_local, dur):
     elif seg_id == "act1b":
         return render_act1_demo(assets, readers["c1"], t_local, dur,
                                 "Large-Scale Campus Aerial FPV",
-                                "FEED-FORWARD 3D  ·  SINGLE GPU  ·  ZERO PRIORS", CERULEAN)
+                                "FEED-FORWARD 3D  ·  SINGLE GPU  ·  ZERO PRIORS", CERULEAN,
+                                tail_ease=True)
     elif seg_id == "act2":
         return render_act2_question(assets, t_local)
     elif seg_id == "act3":
@@ -2001,11 +2022,12 @@ def render_timeline_frame(assets, readers, global_t):
     seg_id, s0, s1 = SEGMENTS[idx]
     img = render_segment_frame(seg_id, assets, readers, global_t - s0, s1 - s0)
 
-    if idx + 1 < len(SEGMENTS) and (s1 - global_t) < XFADE:
+    xf = CUSTOM_XFADE.get(seg_id, XFADE)
+    if idx + 1 < len(SEGMENTS) and (s1 - global_t) < xf:
         nid, n0, n1 = SEGMENTS[idx + 1]
-        alpha = ease_in_out_cubic(1.0 - (s1 - global_t) / XFADE)
-        t_next = max(0.0, global_t - (s1 - XFADE)) * 0.35
-        img_next = render_segment_frame(nid, assets, readers, t_next, n1 - n0)
+        alpha = ease_in_out_cubic(1.0 - (s1 - global_t) / xf)
+        # Render next segment cleanly at t=0.0 so crossing s1 never snaps backwards in time
+        img_next = render_segment_frame(nid, assets, readers, 0.0, n1 - n0)
         img = Image.blend(img, img_next, alpha)
     return img
 

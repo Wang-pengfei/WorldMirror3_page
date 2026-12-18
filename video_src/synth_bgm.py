@@ -15,7 +15,7 @@ import wave
 
 
 SR = 48000
-DURATION = 106.4
+DURATION = 108.3
 
 
 def midi_to_hz(m):
@@ -184,32 +184,32 @@ def generate_bgm(out_wav_path):
     ]
 
     def section_energy(t_s):
-        # Smooth energy curve matching our 106.4s V4 cinematic film storyboard
+        # Smooth energy curve matching our 108.3s V4 cinematic film storyboard
         if t_s < 5.0:
             return 0.45   # Opening title + authors & 5 institutional logos
-        elif t_s < 26.5:
+        elif t_s < 27.5:
             return 0.92   # Dual 3D flythrough showcase (Multi-Room -> Campus Aerial FPV)
-        elif t_s < 29.9:
+        elif t_s < 31.8:
             return 0.48   # Bridge 1: Minimal kinetic question beat (dramatic breath)
-        elif t_s < 41.9:
+        elif t_s < 43.8:
             return 0.78   # Probing 24-layer geometric emergence (heatmap + pose + 3D clouds)
-        elif t_s < 44.9:
+        elif t_s < 46.8:
             return 0.60   # Bridge 2: Three stages emerge -> align attention
-        elif t_s < 56.4:
+        elif t_s < 58.3:
             return 0.84   # Stage-aligned 7R+10G+7S schedule + steady Figure 2 architecture
-        elif t_s < 59.2:
+        elif t_s < 61.1:
             return 0.62   # Bridge 3: Serialize 3D tokens into 1D windows
-        elif t_s < 72.2:
+        elif t_s < 74.1:
             return 0.92   # 3D Hilbert unfolding + ScanNet++ multi-view correspondence (W=4096)
-        elif t_s < 74.8:
+        elif t_s < 76.7:
             return 0.68   # Bridge 4: Linear attention unlocks massive scale
-        elif t_s < 82.8:
+        elif t_s < 84.7:
             return 0.98   # Live 600f -> 2,000f scaling race
-        elif t_s < 85.4:
+        elif t_s < 87.3:
             return 0.68   # Bridge 5: Speed without compromise -> SOTA accuracy across scales
-        elif t_s < 93.9:
+        elif t_s < 95.8:
             return 0.94   # Quantitative Results & Benchmarks (SpatialBench Medium/Dense + 360°)
-        elif t_s < 101.4:
+        elif t_s < 103.3:
             return 1.00   # Multi-Resolution Generalization (512 -> 768 -> 1024 px) finale
         else:
             return 0.42   # Closing 3D campus drift & warm resolve
@@ -217,16 +217,16 @@ def generate_bgm(out_wav_path):
     n_bars = int(DURATION / bar) + 1
     for b_idx in range(n_bars):
         t0 = b_idx * bar
-        if t0 >= 102.2:
+        if t0 >= 104.1:
             break
         chord = chords[(b_idx // 2) % len(chords)]
-        if t0 >= 99.9:
+        if t0 >= 101.8:
             chord = chords[0]
 
         bass_m, pad_ms, arp_ms = chord
         en = section_energy(t0 + 0.5)
 
-        if b_idx % 2 == 0 or t0 >= 99.9:
+        if b_idx % 2 == 0 or t0 >= 101.8:
             dur_pad = min(bar * 2.15, DURATION - t0 - 0.3)
             if dur_pad > 0.8:
                 pl, pr = synth_pad_chord(pad_ms, dur=dur_pad, vel=0.75 + 0.3 * en)
@@ -234,12 +234,12 @@ def generate_bgm(out_wav_path):
                 bl, br = synth_sub_bass(bass_m, dur=dur_pad, vel=0.55 + 0.45 * en)
                 add_event(pad_l, pad_r, t0, bl, br)
 
-        if t0 < 101.4:
+        if t0 < 103.3:
             for step in range(8):
                 ts = t0 + step * half_beat
-                if ts >= 101.7:
+                if ts >= 103.6:
                     break
-                if (ts < 5.0 or 26.5 <= ts < 29.8) and step not in (0, 3, 6):
+                if (ts < 5.0 or 27.5 <= ts < 31.7) and step not in (0, 3, 6):
                     continue
                 if step == 5 and (b_idx % 2 == 0):
                     continue
@@ -249,31 +249,31 @@ def generate_bgm(out_wav_path):
                 nl, nr = synth_felt_note(note, dur=1.9, vel=vel, pan=pan)
                 add_event(arp_l, arp_r, ts, nl, nr)
 
-            if (5.0 <= t0 < 26.5 or 59.2 <= t0 < 72.0 or 74.8 <= t0 < 82.6 or 85.4 <= t0 < 101.2) and (b_idx % 2 == 0):
+            if (5.0 <= t0 < 27.5 or 61.1 <= t0 < 73.9 or 76.7 <= t0 < 84.5 or 87.3 <= t0 < 103.1) and (b_idx % 2 == 0):
                 nl, nr = synth_felt_note(arp_ms[4] + 12, dur=2.6, vel=0.42 * en, pan=0.25)
                 add_event(arp_l, arp_r, t0, nl, nr)
 
-        if 4.8 <= t0 < 101.2:
+        if 4.8 <= t0 < 103.1:
             en_p = section_energy(t0 + 0.2)
             kick_beats = [0.0, 2.0] if en_p < 0.85 else [0.0, 1.5, 2.0]
             for kb in kick_beats:
                 tk = t0 + kb * beat
-                if 4.9 <= tk < 101.0 and not (26.5 <= tk < 29.8):
+                if 4.9 <= tk < 102.9 and not (27.5 <= tk < 31.7):
                     kl, kr = synth_soft_kick(vel=(0.58 if kb == 1.5 else 0.88) * en_p)
                     add_event(perc_l, perc_r, tk, kl, kr)
             for step in range(8):
                 ts = t0 + step * half_beat
-                if 5.0 <= ts < 101.0 and not (26.5 <= ts < 29.8) and step % 2 == 1:
+                if 5.0 <= ts < 102.9 and not (27.5 <= ts < 31.7) and step % 2 == 1:
                     tl, tr = synth_soft_tick(vel=0.65 * en_p, pan=-0.22 if step in (1, 5) else 0.22, rng=rng)
                     add_event(perc_l, perc_r, ts, tl, tr)
 
-    # Final resolving Cmaj9 bell chord right as Closing Card appears (101.4s)
+    # Final resolving Cmaj9 bell chord right as Closing Card appears (103.3s)
     for idx, m in enumerate([60, 64, 67, 71, 74, 79]):
         nl, nr = synth_felt_note(m, dur=4.8, vel=0.58, pan=-0.3 + 0.12 * idx)
-        add_event(arp_l, arp_r, 101.4 + idx * 0.045, nl, nr)
+        add_event(arp_l, arp_r, 103.3 + idx * 0.045, nl, nr)
 
     # Subtle airy transition swells aligned to major cinematic cuts
-    for t_sw in [4.8, 17.8, 26.3, 29.7, 41.7, 44.7, 56.2, 59.0, 72.0, 74.6, 82.6, 85.2, 93.7, 101.2]:
+    for t_sw in [4.8, 17.8, 27.3, 31.6, 43.6, 46.6, 58.1, 60.9, 73.9, 76.5, 84.5, 87.1, 95.6, 103.1]:
         wl, wr = synth_transition_whoosh(dur=0.95, vel=0.45, rng=rng)
         add_event(pad_l, pad_r, t_sw - 0.45, wl, wr)
 
